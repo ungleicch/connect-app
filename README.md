@@ -85,3 +85,19 @@ Add your entry below (keep the format consistent):
 - **Minh An Nguyen** — Access confirmed, ready to contribute.
 - **Sean Johnston** — Access confirmed, ready to contribute.
 - **Raul Vargas** — Access confirmed, ready to contribute.
+
+---
+
+## Flutter app
+
+The iOS and Android client is a Flutter project in `frontend/mobile_app`.
+
+Install the Flutter SDK (stable channel), then:
+
+```bash
+cd frontend/mobile_app
+flutter pub get
+flutter run
+```
+
+This is only the starting project. There are no app features in it yet.
