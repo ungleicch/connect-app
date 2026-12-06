@@ -79,13 +79,19 @@ class InMemoryChatRepository implements ChatRepository {
   @override
   Future<void> saveTranslation({
     required String messageId,
+    required String targetLanguage,
     required String translatedText,
   }) async {
-    final index = _messages.indexWhere((message) => message.messageId == messageId);
+    final index = _messages.indexWhere(
+      (message) => message.messageId == messageId,
+    );
     if (index == -1) {
       throw ChatRepositoryException('Message not found.');
     }
-    _messages[index] = _messages[index].copyWith(translatedText: translatedText);
+    _messages[index] = _messages[index].withTranslation(
+      targetLanguage,
+      translatedText,
+    );
     _emit();
   }
 

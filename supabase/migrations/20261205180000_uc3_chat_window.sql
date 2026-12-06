@@ -62,7 +62,7 @@ create policy messages_reject_outside_uc3_chat_window
     exists (
       select 1
       from public.match_sessions as s
-      where s.session_id = session_id
+      where s.session_id = messages.session_id
         and s.status = 'active'
         and s.expires_at > now()
     )
