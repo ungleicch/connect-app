@@ -122,22 +122,36 @@ class SupabaseChatRepository implements ChatRepository {
   @override
   Future<void> saveTranslation({
     required String messageId,
+    required String targetLanguage,
     required String translatedText,
   }) async {
-    final index = _messages.indexWhere((message) => message.messageId == messageId);
+    final index = _messages.indexWhere(
+      (message) => message.messageId == messageId,
+    );
     if (index == -1) {
       throw ChatRepositoryException('Message not found.');
     }
+    final lang = normalizeLanguageCode(targetLanguage);
+    // Keep the local copy first so the reader sees the translation even if
+    // a write below fails.
+    _upsert(_messages[index].withTranslation(lang, translatedText));
     try {
-      final row = await client
+      await client.from('message_translations').upsert({
+        'message_id': messageId,
+        'target_lang': lang,
+        'translated_text': translatedText,
+      }, onConflict: 'message_id,target_lang');
+    } on Object {
+      // The table may not exist yet or the write may be refused.
+    }
+    try {
+      // Compatibility copy for code that still reads the single column.
+      await client
           .from('messages')
           .update({'translated_text': translatedText})
-          .eq('message_id', messageId)
-          .select()
-          .single();
-      _upsert(ChatMessage.fromRow(row));
+          .eq('message_id', messageId);
     } on Object {
-      _upsert(_messages[index].copyWith(translatedText: translatedText));
+      // Not required for the reader to see the translation.
     }
   }
 
@@ -162,14 +176,27 @@ class SupabaseChatRepository implements ChatRepository {
     }
   }
 
+  static const _messageColumns =
+      'message_id, session_id, sender_id, original_text, translated_text, sent_at';
+
   Future<void> _loadMessages() async {
-    final rows = await client
-        .from('messages')
-        .select(
-          'message_id, session_id, sender_id, original_text, translated_text, sent_at',
-        )
-        .eq('session_id', session.sessionId)
-        .order('sent_at', ascending: true);
+    List<Map<String, dynamic>> rows;
+    try {
+      rows = await client
+          .from('messages')
+          .select(
+            '$_messageColumns, message_translations(target_lang, translated_text)',
+          )
+          .eq('session_id', session.sessionId)
+          .order('sent_at', ascending: true);
+    } on PostgrestException {
+      // message_translations is not there yet. Load the messages alone.
+      rows = await client
+          .from('messages')
+          .select(_messageColumns)
+          .eq('session_id', session.sessionId)
+          .order('sent_at', ascending: true);
+    }
     _messages
       ..clear()
       ..addAll(rows.map(ChatMessage.fromRow));
@@ -242,7 +269,11 @@ class SupabaseChatRepository implements ChatRepository {
       _messages.add(message);
       _messages.sort((a, b) => a.sentAt.compareTo(b.sentAt));
     } else {
-      _messages[index] = message;
+      // Realtime rows carry no embedded translations. Keep the ones we have.
+      final existing = _messages[index];
+      _messages[index] = message.translations.isEmpty
+          ? message.copyWith(translations: existing.translations)
+          : message;
     }
     _emit();
   }

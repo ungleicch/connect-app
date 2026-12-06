@@ -73,7 +73,14 @@ class ChatSession {
   }
 }
 
-/// A row in `messages`.
+/// Lowercase language code used as the key for per-language translations.
+String normalizeLanguageCode(String code) => code.trim().toLowerCase();
+
+/// A row in `messages`, plus its rows in `message_translations`.
+///
+/// [translations] is keyed by normalized target language. [translatedText]
+/// is the older single column and is kept for compatibility. It can hold any
+/// language, so reading code should use [translationFor].
 class ChatMessage {
   const ChatMessage({
     required this.messageId,
@@ -82,6 +89,7 @@ class ChatMessage {
     required this.originalText,
     required this.sentAt,
     this.translatedText,
+    this.translations = const {},
   });
 
   final String messageId;
@@ -89,18 +97,41 @@ class ChatMessage {
   final String senderId;
   final String originalText;
   final String? translatedText;
+  final Map<String, String> translations;
   final DateTime sentAt;
 
   bool isMine(String myUserId) => senderId == myUserId;
 
-  ChatMessage copyWith({String? translatedText}) {
+  /// The stored translation for [languageCode], or null.
+  String? translationFor(String languageCode) {
+    final text = translations[normalizeLanguageCode(languageCode)]?.trim();
+    if (text == null || text.isEmpty) return null;
+    return text;
+  }
+
+  ChatMessage copyWith({
+    String? translatedText,
+    Map<String, String>? translations,
+  }) {
     return ChatMessage(
       messageId: messageId,
       sessionId: sessionId,
       senderId: senderId,
       originalText: originalText,
       translatedText: translatedText ?? this.translatedText,
+      translations: translations ?? this.translations,
       sentAt: sentAt,
+    );
+  }
+
+  /// Returns a copy with [text] stored for [languageCode].
+  ChatMessage withTranslation(String languageCode, String text) {
+    return copyWith(
+      translatedText: text,
+      translations: {
+        ...translations,
+        normalizeLanguageCode(languageCode): text,
+      },
     );
   }
 
@@ -110,12 +141,24 @@ class ChatMessage {
         ? DateTime.now().toUtc()
         : DateTime.parse(sentRaw.toString());
     final translated = row['translated_text'];
+    final translations = <String, String>{};
+    final embedded = row['message_translations'];
+    if (embedded is List) {
+      for (final item in embedded) {
+        if (item is! Map) continue;
+        final lang = item['target_lang']?.toString();
+        final text = item['translated_text']?.toString();
+        if (lang == null || text == null || text.trim().isEmpty) continue;
+        translations[normalizeLanguageCode(lang)] = text;
+      }
+    }
     return ChatMessage(
       messageId: row['message_id'].toString(),
       sessionId: row['session_id'].toString(),
       senderId: row['sender_id'].toString(),
       originalText: (row['original_text'] ?? '').toString(),
       translatedText: translated?.toString(),
+      translations: translations,
       sentAt: sentAt,
     );
   }
