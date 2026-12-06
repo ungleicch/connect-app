@@ -1,21 +1,10 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/widgets.dart';
 
-void main() {
-  runApp(const ConnectApp());
-}
+import 'app/bootstrap.dart';
 
-class ConnectApp extends StatelessWidget {
-  const ConnectApp({super.key});
+export 'app/connect_app.dart';
 
-  @override
-  Widget build(BuildContext context) {
-    return const MaterialApp(
-      title: 'Connect',
-      home: Scaffold(
-        body: Center(
-          child: Text('Connect'),
-        ),
-      ),
-    );
-  }
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(await bootstrap());
 }
