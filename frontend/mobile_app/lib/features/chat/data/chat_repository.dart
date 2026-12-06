@@ -42,8 +42,13 @@ abstract class ChatRepository {
 
   Future<SendOutcome> send(String rawText);
 
+  /// Stores [translatedText] for [messageId] in [targetLanguage].
+  ///
+  /// One row is kept per message and language. The legacy
+  /// `messages.translated_text` column is also set for compatibility.
   Future<void> saveTranslation({
     required String messageId,
+    required String targetLanguage,
     required String translatedText,
   });
 

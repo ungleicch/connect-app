@@ -53,8 +53,8 @@ class ChatController extends ChangeNotifier {
 
   String textFor(ChatMessage message) {
     if (_showingTranslation.contains(message.messageId)) {
-      final translated = message.translatedText?.trim();
-      if (translated != null && translated.isNotEmpty) return translated;
+      final translated = message.translationFor(session.readerLanguageCode);
+      if (translated != null) return translated;
     }
     return message.originalText;
   }
@@ -85,7 +85,7 @@ class ChatController extends ChangeNotifier {
   /// Shows a stored translation, fetches one, or returns to the original text.
   ///
   /// Own messages are ignored. The first successful translation is written
-  /// back through the repository so `translated_text` is kept.
+  /// back through the repository, one row per message and language.
   Future<void> toggleTranslation(String messageId) async {
     final message = _find(messageId);
     if (message == null || message.isMine(session.myUserId)) return;
@@ -97,8 +97,8 @@ class ChatController extends ChangeNotifier {
       return;
     }
 
-    final stored = message.translatedText?.trim();
-    if (stored != null && stored.isNotEmpty) {
+    final stored = message.translationFor(session.readerLanguageCode);
+    if (stored != null) {
       _showingTranslation.add(messageId);
       notifyListeners();
       return;
@@ -119,6 +119,7 @@ class ChatController extends ChangeNotifier {
       }
       await repository.saveTranslation(
         messageId: messageId,
+        targetLanguage: session.readerLanguageCode,
         translatedText: cleaned,
       );
       _showingTranslation.add(messageId);
