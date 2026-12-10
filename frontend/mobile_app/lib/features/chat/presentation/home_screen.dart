@@ -1,34 +1,64 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../matching/data/in_memory_matching_repository.dart';
+import '../../matching/data/matching_repository.dart';
+import '../../matching/presentation/match_notification_card.dart';
+import '../../matching/presentation/matching_controller.dart';
 import '../data/chat_repository.dart';
 import '../domain/chat_window.dart';
 import '../domain/translator.dart';
 import 'chat_screen.dart';
 import 'connect_theme.dart';
 
-/// Opens the current match. Registration and matching live in other use cases.
-class HomeScreen extends StatelessWidget {
+/// Opens the current match and displays the UC2 daily match notification.
+class HomeScreen extends StatefulWidget {
   const HomeScreen({
     super.key,
     required this.repository,
     required this.translator,
+    this.matchingRepository,
     this.clock,
   });
 
   final ChatRepository repository;
   final Translator translator;
+  final MatchingRepository? matchingRepository;
   final DateTime Function()? clock;
 
   @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  late final MatchingController _matchingController;
+
+  @override
+  void initState() {
+    super.initState();
+    _matchingController = MatchingController(
+      repository:
+      widget.matchingRepository ??
+          InMemoryMatchingRepository(clock: widget.clock),
+      userId: widget.repository.session.myUserId,
+      clock: widget.clock,
+    );
+    _matchingController.loadActiveMatch();
+  }
+
+  @override
+  void dispose() {
+    _matchingController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final session = repository.session;
-    final partner = session.partner;
+    final session = widget.repository.session;
     final window = ChatWindow.evaluate(
       expiresAt: session.expiresAt,
-      now: (clock ?? DateTime.now)(),
+      now: (widget.clock ?? DateTime.now)(),
       status: session.status,
     );
-    final country = partner.countryName;
     final theme = Theme.of(context);
 
     return Scaffold(
@@ -45,42 +75,11 @@ class HomeScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
-            DecoratedBox(
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: ConnectColors.line),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      partner.displayName,
-                      style: theme.textTheme.headlineMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    if (country.isNotEmpty) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        country,
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          color: ConnectColors.muted,
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: 16),
-                    Text(
-                      window.canSend
-                          ? 'Text only, until the 24-hour window ends.'
-                          : 'The 24-hour window is over. You can still read the thread.',
-                      style: theme.textTheme.bodyLarge,
-                    ),
-                  ],
-                ),
-              ),
+            ListenableBuilder(
+              listenable: _matchingController,
+              builder: (context, _) {
+                return MatchNotificationCard(controller: _matchingController);
+              },
             ),
             const SizedBox(height: 20),
             FilledButton(
@@ -88,9 +87,9 @@ class HomeScreen extends StatelessWidget {
                 Navigator.of(context).push(
                   MaterialPageRoute<void>(
                     builder: (context) => ChatScreen(
-                      repository: repository,
-                      translator: translator,
-                      clock: clock,
+                      repository: widget.repository,
+                      translator: widget.translator,
+                      clock: widget.clock,
                     ),
                   ),
                 );
@@ -99,7 +98,7 @@ class HomeScreen extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             Text(
-              repository.usesRemoteSession
+              widget.repository.usesRemoteSession
                   ? 'This session is loaded from Supabase.'
                   : 'This demo keeps the session on the device and replies with a short script. No account is required.',
               style: theme.textTheme.bodyMedium?.copyWith(

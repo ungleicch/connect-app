@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../features/matching/data/matching_repository.dart';
 
 import '../features/chat/data/app_translator.dart';
 import '../features/chat/data/chat_repository.dart';
@@ -14,12 +15,14 @@ class ConnectApp extends StatefulWidget {
     this.translator,
     this.startupError,
     this.clock,
+    this.matchingRepository,
   });
 
   final ChatRepository? repository;
   final Translator? translator;
   final String? startupError;
   final DateTime Function()? clock;
+  final MatchingRepository? matchingRepository;
 
   @override
   State<ConnectApp> createState() => _ConnectAppState();
@@ -62,6 +65,7 @@ class _ConnectAppState extends State<ConnectApp> {
             )
           : HomeScreen(
               repository: repository,
+              matchingRepository: widget.matchingRepository,
               translator: _translator,
               clock: widget.clock,
             ),
