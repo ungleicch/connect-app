@@ -4,7 +4,7 @@ language plpgsql
 as $$
 begin
   if new.original_text ~*
-    '(^|[^[:alnum:]])blocked phrase([^[:alnum:]]|$)'
+  '(^|[^[:alnum:]])(cacozealous|empleomania|filipendulous|fugacious|jentacular|matutinal|noctivagant|peristeronic|scripturient|sialoquent)([^[:alnum:]]|$)'
   then
     raise exception 'Message contains language that is not allowed';
   end if;
