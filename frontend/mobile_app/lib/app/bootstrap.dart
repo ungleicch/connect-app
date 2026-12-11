@@ -5,6 +5,7 @@ import '../features/chat/data/app_translator.dart';
 import '../features/chat/data/chat_repository.dart';
 import '../features/chat/data/in_memory_chat_repository.dart';
 import '../features/chat/data/supabase_chat_repository.dart';
+import '../features/onboarding/data/registration_repository.dart';
 import 'app_config.dart';
 import 'connect_app.dart';
 
@@ -15,12 +16,15 @@ Future<Widget> bootstrap() async {
         WidgetsBinding.instance.platformDispatcher.locale.languageCode,
   );
   final translator = buildTranslator(apiKey: config.translateApiKey);
+  // Pass --dart-define=SKIP_ONBOARDING=true to go straight to the chat.
+  const skipOnboarding = bool.fromEnvironment('SKIP_ONBOARDING');
   if (!config.hasSupabase) {
     return ConnectApp(
       repository: InMemoryChatRepository(
         readerLanguageCode: config.readerLanguageCode,
       ),
       translator: translator,
+      registration: skipOnboarding ? null : InMemoryRegistrationRepository(),
     );
   }
 
@@ -35,7 +39,13 @@ Future<Widget> bootstrap() async {
       userId: config.userId,
       readerLanguageCode: config.readerLanguageCode,
     );
-    return ConnectApp(repository: repository, translator: translator);
+    return ConnectApp(
+      repository: repository,
+      translator: translator,
+      registration: skipOnboarding
+          ? null
+          : SupabaseRegistrationRepository(client: Supabase.instance.client),
+    );
   } on ChatRepositoryException catch (error) {
     return ConnectApp(startupError: error.message, translator: translator);
   } on Object {

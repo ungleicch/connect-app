@@ -74,4 +74,18 @@ void main() {
     expect(MessageValidator.validate(plain).text, plain);
     expect(MessageValidator.stripEmojiPictographs(plain), plain);
   });
+
+  test('rejects a blocked phrase regardless of capitalization', () {
+    expect(
+      MessageValidator.validate('That is a BLOCKED PHRASE!').error,
+      MessageValidator.harmfulMessage,
+    );
+  });
+
+  test('does not match the phrase inside a longer word', () {
+    expect(
+      MessageValidator.validate('unblocked phraseology').isValid,
+      isTrue,
+    );
+  });
 }
