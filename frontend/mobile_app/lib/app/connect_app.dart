@@ -6,6 +6,10 @@ import '../features/chat/data/in_memory_chat_repository.dart';
 import '../features/chat/domain/translator.dart';
 import '../features/chat/presentation/connect_theme.dart';
 import '../features/chat/presentation/home_screen.dart';
+import '../features/onboarding/data/geo_ip_service.dart';
+import '../features/onboarding/data/registration_repository.dart';
+import '../features/onboarding/domain/registration.dart';
+import '../features/onboarding/presentation/onboarding_flow.dart';
 
 class ConnectApp extends StatefulWidget {
   const ConnectApp({
@@ -14,12 +18,20 @@ class ConnectApp extends StatefulWidget {
     this.translator,
     this.startupError,
     this.clock,
+    this.registration,
+    this.geoIp,
   });
 
   final ChatRepository? repository;
   final Translator? translator;
   final String? startupError;
   final DateTime Function()? clock;
+
+  /// When set, a new user goes through UC1 onboarding before the home screen.
+  final RegistrationRepository? registration;
+
+  /// Country lookup for onboarding. Defaults to the free HTTP services.
+  final GeoIpService? geoIp;
 
   @override
   State<ConnectApp> createState() => _ConnectAppState();
@@ -29,6 +41,8 @@ class _ConnectAppState extends State<ConnectApp> {
   ChatRepository? _repository;
   late final Translator _translator;
   late final bool _ownsRepository;
+  RegisteredUser? _user;
+  late final GeoIpService _geoIp = widget.geoIp ?? HttpGeoIpService();
 
   @override
   void initState() {
@@ -55,7 +69,13 @@ class _ConnectAppState extends State<ConnectApp> {
       title: 'Connect',
       debugShowCheckedModeBanner: false,
       theme: buildConnectTheme(),
-      home: repository == null
+      home: widget.registration != null && _user == null
+          ? OnboardingFlow(
+              registration: widget.registration!,
+              geoIp: _geoIp,
+              onFinished: (user) => setState(() => _user = user),
+            )
+          : repository == null
           ? _StartupErrorScreen(
               message:
                   widget.startupError ?? 'The chat could not be opened.',
@@ -64,6 +84,7 @@ class _ConnectAppState extends State<ConnectApp> {
               repository: repository,
               translator: _translator,
               clock: widget.clock,
+              currentUser: _user,
             ),
     );
   }

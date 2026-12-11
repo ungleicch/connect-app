@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../onboarding/domain/registration.dart';
+import '../../onboarding/presentation/avatar_image.dart';
 import '../data/chat_repository.dart';
 import '../domain/chat_window.dart';
 import '../domain/translator.dart';
@@ -13,11 +15,15 @@ class HomeScreen extends StatelessWidget {
     required this.repository,
     required this.translator,
     this.clock,
+    this.currentUser,
   });
 
   final ChatRepository repository;
   final Translator translator;
   final DateTime Function()? clock;
+
+  /// The user who just finished onboarding, if any.
+  final RegisteredUser? currentUser;
 
   @override
   Widget build(BuildContext context) {
@@ -37,6 +43,27 @@ class HomeScreen extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
           children: [
+            if (currentUser != null) ...[
+              Row(
+                key: const Key('signed-in-as'),
+                children: [
+                  if (avatarById(currentUser!.avatarId) case final avatar?)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: AvatarImage(preset: avatar, size: 28),
+                    ),
+                  Expanded(
+                    child: Text(
+                      'Signed in as ${currentUser!.displayName}',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: ConnectColors.muted,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+            ],
             Text(
               "Today's match",
               style: theme.textTheme.titleMedium?.copyWith(
