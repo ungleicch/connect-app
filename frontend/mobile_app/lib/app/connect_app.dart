@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../features/matching/data/matching_repository.dart';
 
 import '../features/chat/data/app_translator.dart';
 import '../features/chat/data/chat_repository.dart';
@@ -20,12 +21,14 @@ class ConnectApp extends StatefulWidget {
     this.clock,
     this.registration,
     this.geoIp,
+    this.matchingRepository,
   });
 
   final ChatRepository? repository;
   final Translator? translator;
   final String? startupError;
   final DateTime Function()? clock;
+  final MatchingRepository? matchingRepository;
 
   /// When set, a new user goes through UC1 onboarding before the home screen.
   final RegistrationRepository? registration;
@@ -82,6 +85,7 @@ class _ConnectAppState extends State<ConnectApp> {
             )
           : HomeScreen(
               repository: repository,
+              matchingRepository: widget.matchingRepository,
               translator: _translator,
               clock: widget.clock,
               currentUser: _user,
