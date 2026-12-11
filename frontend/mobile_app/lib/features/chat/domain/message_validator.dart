@@ -29,6 +29,15 @@ class MessageValidator {
   static const String emptyMessage = 'Enter a message.';
   static const String emojiMessage =
       'Emoji are not allowed. Use an ASCII emoticon instead.';
+
+  static const harmfulMessage =
+    'This message contains language that is not allowed.';
+
+  // Replace this placeholder with terms approved by your team's moderation policy.
+  static const blockedTerms = <String>[
+    'blocked phrase',
+  ];
+
   static const String lengthMessage =
       'Messages are limited to 500 characters.';
 
@@ -79,6 +88,9 @@ class MessageValidator {
       }
       return const MessageValidation.rejected(emptyMessage);
     }
+    if (containsBlockedTerm(text)) {
+      return const MessageValidation.rejected(harmfulMessage);
+    }
     if (text.characters.length > maxLength) {
       return const MessageValidation.rejected(lengthMessage);
     }
@@ -86,5 +98,17 @@ class MessageValidator {
       text,
       strippedEmoji: hadEmoji || hadAttachment,
     );
+  }
+
+  static bool containsBlockedTerm(String text) {
+    final normalized = text.toLowerCase();
+
+    return blockedTerms.any((term) {
+      final escaped = RegExp.escape(term.toLowerCase());
+      final pattern = RegExp(
+        r'(^|[^a-z0-9])' + escaped + r'($|[^a-z0-9])',
+      );
+      return pattern.hasMatch(normalized);
+    });
   }
 }
