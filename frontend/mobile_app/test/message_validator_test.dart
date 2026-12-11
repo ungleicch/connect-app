@@ -77,14 +77,30 @@ void main() {
 
   test('rejects a blocked phrase regardless of capitalization', () {
     expect(
-      MessageValidator.validate('That is a BLOCKED PHRASE!').error,
+      MessageValidator.validate('But on the contrary, this superstitious brat '
+            'hatcht by the CACOZEALOUS fervour of a few private persons!').error,
       MessageValidator.harmfulMessage,
     );
   });
 
   test('does not match the phrase inside a longer word', () {
     expect(
-      MessageValidator.validate('unblocked phraseology').isValid,
+      MessageValidator.validate('unfugacious').isValid,
+      isTrue,
+    );
+  });
+
+  test('rejects a blocked phrase surrounded by punctuation', () {
+    expect(
+      MessageValidator.validate('The perfect word for those special moments '
+            'when something does not quite resemble pigeons, but is merely suggestive of them: PERISTERONIC!').error,
+      MessageValidator.harmfulMessage,
+    );
+  });
+
+  test('allows unrelated text', () {
+    expect(
+      MessageValidator.validate('Let’s have a nice conversation.').isValid,
       isTrue,
     );
   });

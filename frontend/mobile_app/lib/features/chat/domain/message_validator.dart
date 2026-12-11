@@ -33,9 +33,17 @@ class MessageValidator {
   static const harmfulMessage =
     'This message contains language that is not allowed.';
 
-  // Replace this placeholder with terms approved by your team's moderation policy.
   static const blockedTerms = <String>[
-    'blocked phrase',
+    'cacozealous',
+    'empleomania',
+    'filipendulous',
+    'fugacious',
+    'jentacular',
+    'matutinal',
+    'noctivagant',
+    'peristeronic',
+    'scripturient',
+    'sialoquent'
   ];
 
   static const String lengthMessage =

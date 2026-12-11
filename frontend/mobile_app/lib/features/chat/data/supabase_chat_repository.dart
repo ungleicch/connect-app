@@ -108,6 +108,9 @@ class SupabaseChatRepository implements ChatRepository {
       return SendAccepted(strippedEmoji: validation.strippedEmoji);
     } on PostgrestException catch (error) {
       final detail = error.message.toLowerCase();
+      if (detail.contains('message contains language that is not allowed')) {
+        return SendRejected(MessageValidator.harmfulMessage);
+      }
       if (detail.contains('expired') ||
           detail.contains('not active') ||
           detail.contains('chat window')) {
