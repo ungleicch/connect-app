@@ -3,12 +3,14 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/chat_repository.dart';
+import '../data/in_memory_chat_repository.dart';
 import '../domain/emoticons.dart';
 import '../domain/message_validator.dart';
 import '../domain/models.dart';
 import '../domain/translator.dart';
 import 'chat_controller.dart';
 import 'connect_theme.dart';
+import 'social_exchange_panel.dart';
 
 class ChatScreen extends StatefulWidget {
   const ChatScreen({
@@ -33,13 +35,18 @@ class _ChatScreenState extends State<ChatScreen> {
   String? _error;
   var _emoticonsOpen = false;
 
+  InMemoryChatRepository? get _demoRepository => switch (widget.repository) {
+    final InMemoryChatRepository repository => repository,
+    _ => null,
+  };
+
   @override
   void initState() {
     super.initState();
     _controller = ChatController(
       repository: widget.repository,
       translator: widget.translator,
-      clock: widget.clock,
+      clock: widget.clock ?? _demoRepository?.now,
     );
     _controller.start();
     _controller.addListener(_onController);
@@ -102,6 +109,7 @@ class _ChatScreenState extends State<ChatScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final demo = _demoRepository;
     final window = _controller.window;
     final partner = _controller.session.partner;
     final messages = _controller.messages;
@@ -137,6 +145,15 @@ class _ChatScreenState extends State<ChatScreen> {
         children: [
           if (window.showWarning)
             const _WindowWarning(text: 'Less than an hour left in this chat.'),
+          if (window.canSend && demo != null && demo.demoTimeControls)
+            TextButton(
+              onPressed: () => setState(() {
+                _input.clear();
+                FocusScope.of(context).unfocus();
+                demo.advanceDemoTo(_controller.session.expiresAt);
+              }),
+              child: const Text('Demo: End chat now'),
+            ),
           Expanded(
             child: messages.isEmpty
                 ? const Center(
@@ -181,7 +198,11 @@ class _ChatScreenState extends State<ChatScreen> {
               onSend: _send,
             )
           else
-            const _EndedPanel(),
+            _EndedPanel(
+              exchange: demo == null
+                  ? null
+                  : SocialExchangePanel(repository: demo),
+            ),
         ],
       ),
     );
@@ -211,21 +232,23 @@ class _WindowWarning extends StatelessWidget {
 }
 
 class _EndedPanel extends StatelessWidget {
-  const _EndedPanel();
+  const _EndedPanel({this.exchange});
+
+  final Widget? exchange;
 
   @override
   Widget build(BuildContext context) {
-    return const SafeArea(
+    return SafeArea(
       top: false,
       child: ColoredBox(
-        key: Key('chat-ended'),
+        key: const Key('chat-ended'),
         color: ConnectColors.warningSoft,
         child: Padding(
-          padding: EdgeInsets.fromLTRB(20, 16, 20, 20),
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
+              const Text(
                 'Chat ended',
                 style: TextStyle(
                   color: ConnectColors.warning,
@@ -233,10 +256,14 @@ class _EndedPanel extends StatelessWidget {
                   fontSize: 16,
                 ),
               ),
-              SizedBox(height: 4),
-              Text(
+              const SizedBox(height: 4),
+              const Text(
                 'The 24-hour window is over. You can still read this thread.',
               ),
+              if (exchange case final panel?) ...[
+                const SizedBox(height: 12),
+                panel,
+              ],
             ],
           ),
         ),

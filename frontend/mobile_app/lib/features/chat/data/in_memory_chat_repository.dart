@@ -3,6 +3,7 @@ import 'dart:async';
 import '../domain/chat_window.dart';
 import '../domain/message_validator.dart';
 import '../domain/models.dart';
+import '../domain/social_exchange.dart';
 import 'chat_repository.dart';
 
 /// Demo session with a scripted partner. No network and no credentials.
@@ -14,19 +15,24 @@ class InMemoryChatRepository implements ChatRepository {
     this.autoReply = true,
     this.partnerReplyDelay = const Duration(milliseconds: 700),
     String readerLanguageCode = 'en',
-  }) : clock = clock ?? DateTime.now {
-    final now = this.clock();
+    this.demoTimeControls = false,
+  }) : _clock = clock ?? DateTime.now {
+    final now = this.now();
     _session =
         session ??
         ChatSession.demo(now: now, readerLanguageCode: readerLanguageCode);
+    socialExchange = SocialExchange(session: _session);
     _messages.addAll(messages ?? _seed(_session, now));
   }
 
-  final DateTime Function() clock;
+  final DateTime Function() _clock;
+  final bool demoTimeControls;
   final bool autoReply;
   final Duration partnerReplyDelay;
 
   late final ChatSession _session;
+  late final SocialExchange socialExchange;
+  Duration _demoTimeOffset = Duration.zero;
   final List<ChatMessage> _messages = [];
   final StreamController<List<ChatMessage>> _updates =
       StreamController<List<ChatMessage>>.broadcast(sync: true);
@@ -41,6 +47,15 @@ class InMemoryChatRepository implements ChatRepository {
     '今日は仕事のあとでコーヒーを飲みました。',
     'あなたの国の食べ物で好きなものは？ ^_^',
   ];
+
+  DateTime now() => _clock().add(_demoTimeOffset);
+
+  void advanceDemoTo(DateTime target) {
+    final current = now();
+    if (demoTimeControls && current.isBefore(target)) {
+      _demoTimeOffset += target.difference(current);
+    }
+  }
 
   @override
   ChatSession get session => _session;
@@ -68,7 +83,7 @@ class InMemoryChatRepository implements ChatRepository {
         sessionId: _session.sessionId,
         senderId: _session.myUserId,
         originalText: validation.text!,
-        sentAt: clock().toUtc(),
+        sentAt: now().toUtc(),
       ),
     );
     _emit();
@@ -105,7 +120,7 @@ class InMemoryChatRepository implements ChatRepository {
   SendRejected? _rejectIfClosed() {
     final window = ChatWindow.evaluate(
       expiresAt: _session.expiresAt,
-      now: clock(),
+      now: now(),
       status: _session.status,
     );
     if (!window.canSend) {
@@ -128,7 +143,7 @@ class InMemoryChatRepository implements ChatRepository {
           sessionId: _session.sessionId,
           senderId: _session.partner.userId,
           originalText: text,
-          sentAt: clock().toUtc(),
+          sentAt: now().toUtc(),
         ),
       );
       _emit();

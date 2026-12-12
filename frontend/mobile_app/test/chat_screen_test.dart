@@ -14,10 +14,12 @@ void main() {
     List<ChatMessage>? messages,
     Translator? translator,
     String button = 'Open chat',
+    bool demoTimeControls = false,
   }) async {
     final repository = InMemoryChatRepository(
       clock: () => now,
       autoReply: false,
+      demoTimeControls: demoTimeControls,
       session: session,
       messages: messages,
     );
@@ -26,7 +28,7 @@ void main() {
       ConnectApp(
         repository: repository,
         translator: translator ?? _EchoTranslator(),
-        clock: () => now,
+        clock: demoTimeControls ? repository.now : () => now,
       ),
     );
     await tester.tap(find.text(button));
@@ -110,6 +112,45 @@ void main() {
     expect(find.text('Chat ended'), findsOneWidget);
     expect(find.text('Japan · Ended'), findsOneWidget);
     expect(find.byKey(const Key('chat-input')), findsNothing);
+  });
+
+  testWidgets('local UC4 requires mutual consent and expires', (tester) async {
+    await open(tester, demoTimeControls: true);
+    expect(find.text('Enter my social handle'), findsNothing);
+
+    await tester.tap(find.text('Demo: End chat now'));
+    await tester.pumpAndSettle();
+    expect(find.text('Chat ended'), findsOneWidget);
+    expect(find.byKey(const Key('chat-input')), findsNothing);
+    expect(find.textContaining('@yuki_demo'), findsNothing);
+
+    await tester.tap(find.text('Enter my social handle'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '@an_demo');
+    await tester.pump();
+    await tester.tap(find.text('Agree to share'));
+    await tester.pumpAndSettle();
+    expect(find.text('You agreed. Waiting for Yuki to agree.'), findsOneWidget);
+    expect(find.textContaining('@yuki_demo'), findsNothing);
+    expect(find.textContaining('@an_demo'), findsNothing);
+
+    await tester.tap(find.text('Simulate Yuki agreeing'));
+    await tester.pumpAndSettle();
+    expect(find.text('Yuki shared: @yuki_demo'), findsOneWidget);
+    expect(find.text('You shared: @an_demo'), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Read chat'));
+    await tester.pumpAndSettle();
+    expect(find.text('Yuki shared: @yuki_demo'), findsOneWidget);
+
+    await tester.tap(find.text('Demo: End sharing now'));
+    await tester.pumpAndSettle();
+    expect(find.text('Social sharing window ended.'), findsOneWidget);
+    expect(find.textContaining('@yuki_demo'), findsNothing);
+    expect(find.textContaining('@an_demo'), findsNothing);
+    expect(find.text('Enter my social handle'), findsNothing);
   });
 
   testWidgets('translate toggles a received message back to the original', (tester) async {
