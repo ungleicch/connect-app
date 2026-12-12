@@ -110,8 +110,8 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             const SizedBox(height: 20),
             FilledButton(
-              onPressed: () {
-                Navigator.of(context).push(
+              onPressed: () async {
+                await Navigator.of(context).push(
                   MaterialPageRoute<void>(
                     builder: (context) => ChatScreen(
                       repository: widget.repository,
@@ -120,6 +120,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
                 );
+                if (mounted) setState(() {});
               },
               child: Text(window.canSend ? 'Open chat' : 'Read chat'),
             ),

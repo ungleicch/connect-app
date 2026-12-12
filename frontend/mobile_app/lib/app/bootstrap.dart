@@ -19,10 +19,13 @@ Future<Widget> bootstrap() async {
   // Pass --dart-define=SKIP_ONBOARDING=true to go straight to the chat.
   const skipOnboarding = bool.fromEnvironment('SKIP_ONBOARDING');
   if (!config.hasSupabase) {
+    final repository = InMemoryChatRepository(
+      readerLanguageCode: config.readerLanguageCode,
+      demoTimeControls: const bool.fromEnvironment('UC4_DEMO', defaultValue: true),
+    );
     return ConnectApp(
-      repository: InMemoryChatRepository(
-        readerLanguageCode: config.readerLanguageCode,
-      ),
+      repository: repository,
+      clock: repository.now,
       translator: translator,
       registration: skipOnboarding ? null : InMemoryRegistrationRepository(),
     );
